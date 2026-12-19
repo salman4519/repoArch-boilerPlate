@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { User, Lock, Eye, EyeOff } from "lucide-react";
 
@@ -16,15 +16,19 @@ import {
     FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AuthService } from "@/services/authService";
+import { errorMessage } from "@/services/authService";
+import { useAuth } from "@/context/AuthContext";
+import { appConfig } from "@/config/app.config";
 
 const formSchema = z.object({
     email: z.string().email({ message: "Invalid email address" }),
-    password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+    password: z.string().min(1, { message: "Password is required" }),
 });
 
 const Login = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { login } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
 
     const form = useForm<z.infer<typeof formSchema>>({
@@ -37,15 +41,13 @@ const Login = () => {
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try {
-            const data = await AuthService.login(values);
-            if (data?.accessToken) {
-                localStorage.setItem("accessToken", data.accessToken);
-                localStorage.setItem("user", JSON.stringify(data.user));
-                toast.success("Welcome back!");
-                navigate("/dashboard");
-            }
-        } catch (error: any) {
-            toast.error(error.message || "Invalid credentials.");
+            await login(values.email, values.password);
+            toast.success("Welcome back!");
+            const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname;
+            navigate(from || "/dashboard", { replace: true });
+        } catch (error) {
+            toast.error(errorMessage(error, "Invalid credentials."));
+            form.resetField("password");
         }
     };
 
@@ -69,7 +71,7 @@ const Login = () => {
                         GOOD DAY
                     </h1>
                     <p className="text-slate-400 text-lg leading-relaxed max-w-md">
-                        Welcome back to Bodha. Experience the power of modern ERP and streamline your workflow with ease.
+                        Welcome back to {appConfig.name}. Sign in to continue.
                     </p>
                 </div>
             </div>
@@ -89,13 +91,13 @@ const Login = () => {
                                 name="email"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-slate-700 font-bold text-xs uppercase tracking-wide">Username / Email</FormLabel>
+                                        <FormLabel className="text-slate-700 font-bold text-xs uppercase tracking-wide">Email</FormLabel>
                                         <FormControl>
                                             <div className="relative">
                                                 <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" strokeWidth={1.5} />
                                                 <Input 
                                                     className="pl-12 h-14 bg-slate-50/50 border-slate-200 focus:border-slate-400 focus:ring-slate-400 transition-all rounded-xl text-md shadow-sm" 
-                                                    placeholder="name@example.com" 
+                                                    placeholder="name@example.com" autoComplete="username" 
                                                     {...field} 
                                                 />
                                             </div>
@@ -116,11 +118,12 @@ const Login = () => {
                                                 <Input 
                                                     className="pl-12 pr-12 h-14 bg-slate-50/50 border-slate-200 focus:border-slate-400 focus:ring-slate-400 transition-all rounded-xl text-md shadow-sm" 
                                                     type={showPassword ? "text" : "password"} 
-                                                    placeholder="••••••••" 
+                                                    placeholder="••••••••" autoComplete="current-password" 
                                                     {...field} 
                                                 />
                                                 <button 
                                                     type="button"
+                                                    aria-label={showPassword ? "Hide password" : "Show password"}
                                                     onClick={() => setShowPassword(!showPassword)}
                                                     className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
                                                 >
@@ -147,6 +150,7 @@ const Login = () => {
                         </form>
                     </Form>
                     
+                    {appConfig.allowRegistration && (
                     <div className="mt-8 text-center">
                         <p className="text-sm text-slate-500">
                             Don't have an account?{" "}
@@ -155,6 +159,7 @@ const Login = () => {
                             </Link>
                         </p>
                     </div>
+                    )}
                 </div>
             </div>
         </div>

@@ -16,13 +16,19 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AuthService } from "@/services/authService";
+import { AuthService, errorMessage } from "@/services/authService";
+import { appConfig } from "@/config/app.config";
 
 const formSchema = z.object({
   firstName: z.string().min(2, { message: "First name must be at least 2 characters" }),
   lastName: z.string().min(2, { message: "Last name must be at least 2 characters" }),
   email: z.string().email({ message: "Invalid email address" }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+  password: z
+    .string()
+    .min(8, { message: "Password must be at least 8 characters" })
+    .max(128)
+    .regex(/[A-Za-z]/, { message: "Password must contain a letter" })
+    .regex(/[0-9]/, { message: "Password must contain a number" }),
 });
 
 const Register = () => {
@@ -45,13 +51,12 @@ const Register = () => {
             email: values.email,
             password: values.password,
         };
-        const { data, error } = await AuthService.registerUser(payload);
-        
-        if (data) {
-            toast.success("Account created successfully! Welcome.");
+        try {
+            await AuthService.registerUser(payload);
+            toast.success("Account created! Please sign in.");
             navigate("/login");
-        } else if (error) {
-            // General error toast is handled by auth service
+        } catch (error) {
+            toast.error(errorMessage(error, "Registration failed. Please try again."));
         }
     };
 
@@ -62,7 +67,7 @@ const Register = () => {
                 <div className="w-full max-w-md">
                     <div className="text-center mb-10">
                         <h1 className="text-3xl font-bold text-slate-900 mb-3 tracking-tight">Create Account</h1>
-                        <p className="text-slate-500">Sign up to get started with Bodha.</p>
+                        <p className="text-slate-500">Sign up to get started with {appConfig.name}.</p>
                     </div>
 
                     <Form {...form}>
@@ -201,7 +206,7 @@ const Register = () => {
                         TODAY
                     </h1>
                     <p className="text-slate-400 text-lg leading-relaxed max-w-md">
-                        Become a part of the Bodha ecosystem. Modernize your workflow, increase efficiency, and scale seamlessly.
+                        Create your {appConfig.name} account.
                     </p>
                 </div>
             </div>

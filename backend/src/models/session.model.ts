@@ -3,19 +3,11 @@ import { ISession } from "@/core/interface/models/ISession.model";
 
 const sessionSchema = new Schema<ISession>(
     {
-        userId: {
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            required: true,
-            index: true,
-        },
-        refreshToken: {
-            type: String,
-            required: true,
-            unique: true,
-        },
-        userAgent: { type: String },
-        ipAddress: { type: String },
+        userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        tokenHash: { type: String, required: true, unique: true },
+        rotatedAt: { type: Date, default: null },
+        userAgent: { type: String, maxlength: 300 },
+        ipAddress: { type: String, maxlength: 64 },
         expiresAt: {
             type: Date,
             required: true,
@@ -24,8 +16,5 @@ const sessionSchema = new Schema<ISession>(
     },
     { timestamps: true }
 );
-
-// Compound index for efficient lookups
-sessionSchema.index({ userId: 1, refreshToken: 1 });
 
 export const SessionModel = model<ISession>("Session", sessionSchema);

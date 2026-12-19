@@ -1,0 +1,17 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Secrets — never commit real env files
+.env
+.env.*
+!.env.example
+
+# Logs & OS / editor files
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

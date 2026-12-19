@@ -63,6 +63,15 @@ export default tseslint.config(
         },
     },
 
+    // ── Tests: node:test's test() returns a promise the runner tracks ──
+    {
+        files: ["src/**/*.test.ts"],
+        rules: {
+            "@typescript-eslint/no-floating-promises": "off",
+            "@typescript-eslint/no-non-null-assertion": "off",
+        },
+    },
+
     // ── Disable formatting rules (handled by Prettier) ─────
     eslintConfigPrettier
 );

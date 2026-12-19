@@ -1,13 +1,14 @@
 export class HttpError extends Error {
     statusCode: number;
+    details?: unknown;
 
-    constructor(statusCode: number, message: string) {
+    constructor(statusCode: number, message: string, details?: unknown) {
         super(message);
         this.statusCode = statusCode;
+        this.details = details;
         Error.captureStackTrace(this, this.constructor);
     }
-};
+}
 
-export const createHttpError = (statusCode: number, message: string) => {
-    return new HttpError(statusCode, message);
-};
+export const createHttpError = (statusCode: number, message: string, details?: unknown) =>
+    new HttpError(statusCode, message, details);

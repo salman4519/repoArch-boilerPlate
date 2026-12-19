@@ -1,4 +1,4 @@
-import { IUser } from "@/core/interface/models/IUser.model";
+import { PublicUser } from "@/core/interface/models/IUser.model";
 
 export interface TokenPair {
     accessToken: string;
@@ -6,32 +6,20 @@ export interface TokenPair {
 }
 
 export interface LoginResult {
-    user: Pick<IUser, "_id" | "name" | "email" | "role">;
+    user: PublicUser;
     tokens: TokenPair;
 }
 
+export interface RequestMeta {
+    userAgent?: string;
+    ipAddress?: string;
+}
+
 export interface IAuthService {
-    register(data: {
-        name: string;
-        email: string;
-        password: string;
-        role?: IUser["role"];
-    }): Promise<Pick<IUser, "_id" | "name" | "email" | "role">>;
-
-    login(
-        email: string,
-        password: string,
-        meta?: { userAgent?: string; ipAddress?: string }
-    ): Promise<LoginResult>;
-
-    refreshTokens(
-        currentRefreshToken: string,
-        meta?: { userAgent?: string; ipAddress?: string }
-    ): Promise<TokenPair>;
-
+    register(data: { name: string; email: string; password: string }): Promise<PublicUser>;
+    login(email: string, password: string, meta?: RequestMeta): Promise<LoginResult>;
+    refreshTokens(currentRefreshToken: string, meta?: RequestMeta): Promise<LoginResult>;
     logout(refreshToken: string): Promise<void>;
-
     logoutAll(userId: string): Promise<void>;
-
-    getCurrentUser(userId: string): Promise<Pick<IUser, "_id" | "name" | "email" | "role"> | null>;
+    getCurrentUser(userId: string): Promise<PublicUser | null>;
 }

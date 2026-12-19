@@ -1,9 +1,15 @@
-import { TokenPayload } from "@/utils/jwt.util";
+import { Role } from "@/constants/roles.constant";
+
+/** Set by `authenticate` from the database (never trusted from the token alone). */
+export interface AuthUser {
+    userId: string;
+    role: Role;
+}
 
 declare global {
     namespace Express {
         interface Request {
-            user?: TokenPayload;
+            user?: AuthUser;
         }
     }
 }

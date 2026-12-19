@@ -1,79 +1,44 @@
 import { Request, Response, NextFunction } from "express";
 import { verifyAccessToken } from "@/utils/jwt.util";
 import { HttpStatus } from "@/constants/status.constant";
-import { HttpError } from "@/utils/http-error.utils";
+import { AuthMessages, HttpResponse } from "@/constants/response-message.constant";
+import { createHttpError } from "@/utils/http-error.utils";
+import { UserRepository } from "@/repositories/user.repository";
+import { Role } from "@/constants/roles.constant";
+
+const users = new UserRepository();
 
 /**
- * Global error handler middleware.
- * Catches HttpError instances and unknown errors uniformly.
+ * Verifies the access token, then loads the user from the database so that
+ * blocking a user or changing their role takes effect on the very next request.
  */
-export function errorHandler(
-    err: Error,
-    _req: Request,
-    res: Response,
-    _next: NextFunction
-): void {
-    if (err instanceof HttpError) {
-        res.status(err.statusCode).json({
-            success: false,
-            message: err.message,
-        });
-        return;
-    }
-
-    // eslint-disable-next-line no-console
-    console.error("Unhandled error:", err);
-    res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        message: "Internal server error",
-    });
-}
-
-/**
- * Authentication middleware — verifies the access token from the Authorization header.
- * Attaches the decoded user payload to `req.user`.
- */
-export function authenticate(
-    req: Request,
-    res: Response,
-    next: NextFunction
-): void {
+export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith("Bearer ")) {
-        res.status(HttpStatus.UNAUTHORIZED).json({
-            success: false,
-            message: "Access token is required",
-        });
-        return;
+        throw createHttpError(HttpStatus.UNAUTHORIZED, AuthMessages.UNAUTHORIZED);
     }
 
-    const token = authHeader.split(" ")[1];
-
+    let userId: string;
     try {
-        const decoded = verifyAccessToken(token);
-        req.user = decoded;
-        next();
+        userId = verifyAccessToken(authHeader.slice(7)).userId;
     } catch {
-        res.status(HttpStatus.UNAUTHORIZED).json({
-            success: false,
-            message: "Invalid or expired access token",
-        });
+        throw createHttpError(HttpStatus.UNAUTHORIZED, AuthMessages.INVALID_ACCESS_TOKEN);
     }
+
+    const user = await users.getUserById(userId);
+    if (!user || user.isBlocked) {
+        throw createHttpError(HttpStatus.UNAUTHORIZED, AuthMessages.INVALID_ACCESS_TOKEN);
+    }
+
+    req.user = { userId, role: user.role };
+    next();
 }
 
-/**
- * Authorization middleware factory — restricts access to specific roles.
- * Must be used after `authenticate`.
- */
-export function authorize(...roles: string[]) {
-    return (req: Request, res: Response, next: NextFunction): void => {
-        const user = req.user;
-        if (!user || !roles.includes(user.role)) {
-            res.status(HttpStatus.FORBIDDEN).json({
-                success: false,
-                message: "Insufficient permissions",
-            });
-            return;
+/** Restricts a route to the given roles. Use after `authenticate`. */
+export function authorize(...roles: Role[]) {
+    return (req: Request, _res: Response, next: NextFunction): void => {
+        if (!req.user || !roles.includes(req.user.role)) {
+            throw createHttpError(HttpStatus.FORBIDDEN, HttpResponse.FORBIDDEN);
         }
         next();
     };

@@ -1,34 +1,20 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LogOut, Activity, Shield, Mail, LayoutDashboard, Settings, UserCircle, Bell, User } from "lucide-react";
-import type { UserInterface } from "@/interfaces";
+import { useAuth } from "@/context/AuthContext";
+import { appConfig } from "@/config/app.config";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const Dashboard = () => {
     const navigate = useNavigate();
-    const [user, setUser] = useState<UserInterface | null>(null);
+    const { user, logout } = useAuth();
 
-    useEffect(() => {
-        const userData = localStorage.getItem("user");
-        if (userData) {
-            setUser(JSON.parse(userData));
-        } else {
-            navigate("/login");
-        }
-    }, [navigate]);
-
-    const handleLogout = () => {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("user");
-        navigate("/login");
+    const handleLogout = async () => {
+        await logout();
+        navigate("/login", { replace: true });
     };
 
-    if (!user) return (
-        <div className="flex min-h-screen items-center justify-center bg-white">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
-        </div>
-    );
+    if (!user) return null; // ProtectedRoute guarantees a user
 
     return (
         <div className="flex min-h-screen bg-white">
@@ -46,7 +32,7 @@ const Dashboard = () => {
                     <div className="w-12 h-1 bg-white mb-8"></div>
                     <h2 className="text-2xl font-light mb-1">Welcome back,</h2>
                     <h1 className="text-4xl font-bold leading-tight mb-8 truncate">
-                        {user.firstName}!
+                        {user.name}!
                     </h1>
                     
                     <nav className="space-y-2 mt-12">
@@ -67,7 +53,7 @@ const Dashboard = () => {
 
                 <div className="relative z-10">
                      <p className="text-slate-400 text-sm leading-relaxed mb-6">
-                        Experience the power of Bodha ERP and streamline your workflow with ease.
+                        {appConfig.name}
                     </p>
                     <Button 
                         onClick={handleLogout}
@@ -83,7 +69,7 @@ const Dashboard = () => {
             <div className="flex-1 flex flex-col relative bg-white overflow-y-auto">
                 {/* Top Navigation Mobile/Tablet (Visible when sidebar hidden) */}
                 <nav className="lg:hidden sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-md px-6 py-4 flex justify-between items-center">
-                    <div className="font-bold text-xl text-slate-900">Bodha</div>
+                    <div className="font-bold text-xl text-slate-900">{appConfig.name}</div>
                     <Button variant="outline" size="sm" onClick={handleLogout}>
                         <LogOut className="w-4 h-4 mr-2" />
                         Logout
@@ -122,7 +108,7 @@ const Dashboard = () => {
                                 </div>
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-slate-900 mb-1">Active</div>
+                                <div className="text-3xl font-bold text-slate-900 mb-1">{user.isBlocked ? "Blocked" : "Active"}</div>
                                 <div className="inline-flex items-center gap-1.5 mt-2">
                                     <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
                                     <p className="text-sm font-medium text-slate-600">Fully verified</p>
@@ -169,7 +155,7 @@ const Dashboard = () => {
                                     <UserCircle className="w-14 h-14 text-slate-300" strokeWidth={1} />
                                 </div>
                                 <div className="text-center md:text-left flex-1">
-                                    <h3 className="text-2xl font-bold text-slate-900">{user.firstName} {user.lastName}</h3>
+                                    <h3 className="text-2xl font-bold text-slate-900">{user.name}</h3>
                                     <p className="text-slate-500 text-lg">{user.email}</p>
                                     <div className="mt-4 flex flex-wrap gap-2 justify-center md:justify-start">
                                         <span className="px-3 py-1 bg-white text-slate-700 rounded-full text-xs font-bold border border-slate-200 shadow-sm uppercase tracking-wider">Profile complete</span>
