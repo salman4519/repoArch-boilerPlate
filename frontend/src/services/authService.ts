@@ -1,37 +1,39 @@
 import { AxiosError } from "axios";
-import { toast } from "react-hot-toast";
 import api from "@/api/axios";
-import type { UserInterface, INotificationView } from "@/interfaces";
+import type { ApiErrorBody, ApiResponse, UserInterface } from "@/interfaces";
 
 const AUTH_ROUTES = {
-  REGISTER: "/auth/register",
-  LOGIN: "/auth/login",
+    REGISTER: "/auth/register",
+    LOGIN: "/auth/login",
+    LOGOUT: "/auth/logout",
+    ME: "/auth/me",
 };
 
+/** Turns an API error into a readable message (the API sends `{ message, details? }`). */
+export function errorMessage(error: unknown, fallback: string): string {
+    const err = error as AxiosError<ApiErrorBody>;
+    const body = err.response?.data;
+    if (body?.details?.length) return body.details.map((d) => d.message).join(", ");
+    return body?.message || (err.code === "ERR_NETWORK" ? "Cannot reach the server" : fallback);
+}
+
 export const AuthService = {
-    registerUser: async (formData: any) => {
-        try {
-            const response = await api.post(AUTH_ROUTES.REGISTER, formData);
-            return { data: response.data, error: null };
-        } catch (error: unknown) {
-            const err = error as AxiosError<{ error: string }>;
-            const errorMessage =
-                err.response?.data?.error || "Registration failed. Please try again.";
-            toast.error(errorMessage);
-            return { data: null, error: errorMessage };
-        }
+    registerUser: async (formData: { name: string; email: string; password: string }) => {
+        const res = await api.post<ApiResponse<UserInterface>>(AUTH_ROUTES.REGISTER, formData);
+        return res.data;
     },
 
-    login: async (formData: any) => {
-        try {
-            const res = await api.post<{ success: boolean, message: string, data: { user: UserInterface, notifications: INotificationView[], accessToken: string } }>(AUTH_ROUTES.LOGIN, formData);
-            const response = res.data;
-            return { user: response.data.user, notifications: response.data.notifications, message: response.message, accessToken: response.data.accessToken, status: res.status };
-        } catch (error: unknown) {
-            const err = error as AxiosError<{ error: string }>;
-            const errorMessage =
-                err.response?.data?.error || "Login failed. Please try again.";
-            throw new Error(errorMessage);
-        }
+    login: async (formData: { email: string; password: string }) => {
+        const res = await api.post<ApiResponse<{ user: UserInterface; accessToken: string }>>(AUTH_ROUTES.LOGIN, formData);
+        return res.data.data;
     },
-}
+
+    logout: async () => {
+        await api.post(AUTH_ROUTES.LOGOUT);
+    },
+
+    me: async () => {
+        const res = await api.get<ApiResponse<UserInterface>>(AUTH_ROUTES.ME);
+        return res.data.data;
+    },
+};

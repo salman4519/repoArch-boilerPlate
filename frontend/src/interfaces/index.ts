@@ -1,16 +1,20 @@
+/** Mirrors the backend's PublicUser. */
 export interface UserInterface {
-    id: string;
+    _id: string;
+    name: string;
     email: string;
-    firstName: string;
-    lastName: string;
     role: string;
-    createdAt?: string;
-    updatedAt?: string;
+    isBlocked: boolean;
 }
 
-export interface INotificationView {
-    id: string;
+export interface ApiResponse<T> {
+    success: boolean;
+    message?: string;
+    data: T;
+}
+
+export interface ApiErrorBody {
+    success: false;
     message: string;
-    read: boolean;
-    createdAt: string;
+    details?: { field: string; message: string }[];
 }
